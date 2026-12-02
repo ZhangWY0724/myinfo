@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
     <title>2FA 验证码 · 本地安全令牌</title>
     <style>
         :root {
@@ -862,6 +862,322 @@
             }
         }
 
+        /* 模式切换标签 */
+        .mode-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.3rem;
+            margin-top: 1.15rem;
+            padding: 0.25rem;
+            border-radius: 0.85rem;
+            background: var(--surface-inset);
+            border: 1px solid var(--surface-inset-border);
+        }
+
+        .mode-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.5rem 0.75rem;
+            border: 0;
+            border-radius: 0.65rem;
+            background: transparent;
+            color: var(--text-secondary);
+            font: 600 0.8125rem/1.2 var(--font-sans);
+            cursor: pointer;
+            transition: color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+        }
+
+        .mode-tab:hover {
+            color: var(--text-primary);
+        }
+
+        .mode-tab[aria-selected="true"] {
+            background: var(--surface-card);
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.14), 0 0 0 1px var(--surface-card-border);
+        }
+
+        /* 私有令牌解锁区 */
+        .private-panel {
+            margin-top: 1.15rem;
+        }
+
+        .vault-lock {
+            padding: 1.15rem;
+            border-radius: var(--radius-panel);
+            background: var(--surface-inset);
+            border: 1px solid var(--surface-inset-border);
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .vault-lock-desc {
+            margin: 0;
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .vault-lock-form {
+            display: flex;
+            gap: 0.5rem;
+            align-items: stretch;
+        }
+
+        .vault-lock-form .input-group {
+            flex: 1 1 auto;
+            min-width: 0;
+            background: var(--digit-bg);
+        }
+
+        #vaultPassword {
+            flex: 1 1 auto;
+            min-width: 0;
+            width: 100%;
+            border: 0;
+            background: transparent;
+            color: var(--text-primary);
+            padding: 0.68rem 0.75rem;
+            font: 500 0.875rem/1.3 var(--font-sans);
+            outline: none;
+        }
+
+        #vaultPassword::placeholder {
+            color: var(--text-muted);
+        }
+
+        .primary-btn {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            padding: 0 1rem;
+            border: 0;
+            border-radius: var(--radius-control);
+            background: var(--accent);
+            color: #ffffff;
+            font: 600 0.825rem/1 var(--font-sans);
+            cursor: pointer;
+            transition: background-color 180ms ease, transform 140ms var(--ease-out), opacity 180ms ease;
+        }
+
+        .primary-btn:hover:not(:disabled) {
+            background: var(--accent-strong);
+        }
+
+        .primary-btn:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        .primary-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* 私有令牌列表 */
+        .vault-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .vault-summary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .vault-countdown-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 2.35rem;
+            padding: 0.14rem 0.45rem;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font: 700 0.75rem/1.2 var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .vault-countdown-pill[data-phase="warn"] {
+            background: var(--state-warn-soft);
+            color: var(--state-warn);
+        }
+
+        .vault-countdown-pill[data-phase="urgent"] {
+            background: var(--state-danger-soft);
+            color: var(--state-danger);
+        }
+
+        .vault-toolbar-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .ghost-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.36rem 0.65rem;
+            border: 1px solid var(--surface-card-border);
+            border-radius: 0.6rem;
+            background: var(--surface-inset);
+            color: var(--text-secondary);
+            font: 500 0.75rem/1.2 var(--font-sans);
+            cursor: pointer;
+            transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+        }
+
+        .ghost-btn:hover {
+            color: var(--text-primary);
+            background: var(--surface-hover);
+            border-color: var(--accent-glow);
+        }
+
+        .vault-progress {
+            height: 3px;
+            border-radius: 999px;
+            background: var(--ring-track);
+            overflow: hidden;
+            margin-bottom: 0.8rem;
+        }
+
+        .vault-progress-fill {
+            height: 100%;
+            width: 100%;
+            background: var(--accent);
+            transition: background-color 240ms ease;
+        }
+
+        .vault-progress-fill[data-phase="warn"] {
+            background: var(--state-warn);
+        }
+
+        .vault-progress-fill[data-phase="urgent"] {
+            background: var(--state-danger);
+        }
+
+        .token-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .token-card {
+            width: 100%;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.8rem 0.95rem;
+            border-radius: 0.95rem;
+            border: 1px solid var(--surface-inset-border);
+            background: var(--surface-inset);
+            color: inherit;
+            cursor: pointer;
+            transition: border-color 180ms ease, background-color 180ms ease, transform 150ms var(--ease-out), box-shadow 180ms ease;
+        }
+
+        .token-card:hover:not(:disabled) {
+            border-color: var(--accent-glow);
+            background: var(--digit-bg);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.25);
+        }
+
+        .token-card:active:not(:disabled) {
+            transform: scale(0.99);
+        }
+
+        .token-card.is-copied {
+            border-color: var(--state-safe);
+            box-shadow: 0 0 0 2px var(--state-safe-soft);
+        }
+
+        .token-card:disabled {
+            cursor: default;
+            opacity: 0.72;
+        }
+
+        .token-info {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.16rem;
+        }
+
+        .token-name {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .token-account {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .token-code-wrap {
+            flex: 0 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.14rem;
+        }
+
+        .token-code {
+            font: 700 1.32rem/1.1 var(--font-mono);
+            letter-spacing: 0.08em;
+            font-variant-numeric: tabular-nums;
+            color: var(--digit-color);
+        }
+
+        .token-card.is-copied .token-code {
+            color: var(--state-safe);
+        }
+
+        .token-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .token-card.is-copied .token-sub {
+            color: var(--state-safe);
+            font-family: var(--font-sans);
+            font-weight: 600;
+        }
+
+        .vault-empty {
+            margin: 0;
+            padding: 1.25rem;
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            border-radius: 0.9rem;
+            background: var(--surface-inset);
+            border: 1px dashed var(--surface-inset-border);
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 animation-duration: 0.01ms !important;
@@ -910,6 +1226,24 @@
                 <h1>2FA 动态验证码</h1>
             </header>
 
+            <div class="mode-tabs" role="tablist" aria-label="功能模式切换">
+                <button id="tabManual" class="mode-tab" type="button" role="tab" aria-selected="true" aria-controls="manualPanel">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="7.5" cy="15.5" r="5.5"></circle>
+                        <path d="m21 2-9.6 9.6"></path>
+                    </svg>
+                    <span>手动解析</span>
+                </button>
+                <button id="tabPrivate" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="privatePanel">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <span>我的令牌</span>
+                </button>
+            </div>
+
+            <div id="manualPanel" role="tabpanel" aria-labelledby="tabManual">
             <section class="field-section" aria-label="密钥输入">
                 <label for="secret">密钥或 otpauth 链接</label>
                 <div id="inputGroup" class="input-group" data-state="idle">
@@ -1015,6 +1349,42 @@
 
                 <div class="progress-bar" aria-hidden="true">
                     <div id="progressFill" class="progress-fill"></div>
+                </div>
+            </section>
+            </div>
+
+            <section id="privatePanel" class="private-panel" role="tabpanel" aria-labelledby="tabPrivate" hidden>
+                <div id="vaultLockView" class="vault-lock">
+                    <p class="vault-lock-desc">输入访问密码以解锁云端私有 2FA 令牌。密钥仅存于服务端机密环境，浏览器仅接收实时验证码。</p>
+                    <div class="vault-lock-form">
+                        <div class="input-group">
+                            <span class="input-leading" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
+                            </span>
+                            <input id="vaultPassword" type="password" placeholder="输入解锁密码" autocomplete="current-password">
+                        </div>
+                        <button id="vaultUnlockBtn" class="primary-btn" type="button">解锁</button>
+                    </div>
+                </div>
+
+                <div id="vaultListView" hidden>
+                    <div class="vault-toolbar">
+                        <div class="vault-summary">
+                            <span id="vaultCount">已解锁</span>
+                            <span id="vaultCountdown" class="vault-countdown-pill">—</span>
+                        </div>
+                        <div class="vault-toolbar-actions">
+                            <button id="vaultRefreshBtn" class="ghost-btn" type="button">刷新</button>
+                            <button id="vaultLogoutBtn" class="ghost-btn" type="button">锁定</button>
+                        </div>
+                    </div>
+                    <div class="vault-progress" aria-hidden="true">
+                        <div id="vaultProgressFill" class="vault-progress-fill"></div>
+                    </div>
+                    <div id="tokenList" class="token-list" aria-live="polite"></div>
                 </div>
             </section>
 
@@ -1461,6 +1831,7 @@
         document.addEventListener('keydown', (event) => {
             const isCopyShortcut = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'c';
             if (!isCopyShortcut) return;
+            if (manualPanel.hidden) return;
             if (document.activeElement === input) return;
             const selected = window.getSelection()?.toString();
             if (selected) return;
@@ -1473,10 +1844,300 @@
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
                 stopTicker();
-            } else if (current) {
-                void refresh();
-                startTicker();
+                stopVaultTicker();
+            } else {
+                if (current && !manualPanel.hidden) {
+                    void refresh();
+                    startTicker();
+                }
+                if (vaultUnlocked && !privatePanel.hidden) {
+                    void loadVaultCodes(true);
+                }
             }
+        });
+
+        /* ===== 云端私有 2FA 令牌模块 ===== */
+        const tabManual = document.querySelector('#tabManual');
+        const tabPrivate = document.querySelector('#tabPrivate');
+        const manualPanel = document.querySelector('#manualPanel');
+        const privatePanel = document.querySelector('#privatePanel');
+        const vaultLockView = document.querySelector('#vaultLockView');
+        const vaultListView = document.querySelector('#vaultListView');
+        const vaultPassword = document.querySelector('#vaultPassword');
+        const vaultUnlockBtn = document.querySelector('#vaultUnlockBtn');
+        const vaultRefreshBtn = document.querySelector('#vaultRefreshBtn');
+        const vaultLogoutBtn = document.querySelector('#vaultLogoutBtn');
+        const vaultCount = document.querySelector('#vaultCount');
+        const vaultCountdown = document.querySelector('#vaultCountdown');
+        const vaultProgressFill = document.querySelector('#vaultProgressFill');
+        const tokenList = document.querySelector('#tokenList');
+
+        let vaultUnlocked = false;
+        let vaultLoading = false;
+        let vaultRafId = null;
+        let vaultCycleEndAt = 0;
+        let vaultCyclePeriodMs = 30000;
+        let vaultLastSecond = null;
+
+        function stopVaultTicker() {
+            if (vaultRafId !== null) {
+                cancelAnimationFrame(vaultRafId);
+                vaultRafId = null;
+            }
+        }
+
+        function setVaultLockedState(message = '') {
+            stopVaultTicker();
+            vaultUnlocked = false;
+            vaultLastSecond = null;
+            tokenList.replaceChildren();
+            vaultListView.hidden = true;
+            vaultLockView.hidden = false;
+            vaultPassword.value = '';
+            if (message) {
+                setStatus(message, 'info', 3000);
+            }
+        }
+
+        function formatVaultCode(raw, digits) {
+            if (!raw) return '——';
+            const half = Math.floor(digits / 2);
+            return raw.slice(0, half) + ' ' + raw.slice(half);
+        }
+
+        function renderVaultItems(items) {
+            vaultCount.textContent = `共 ${items.length} 个令牌`;
+            if (!items.length) {
+                const empty = document.createElement('p');
+                empty.className = 'vault-empty';
+                empty.textContent = '尚未在服务端 TOTP_SECRETS 中配置任何令牌。';
+                tokenList.replaceChildren(empty);
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+            for (const item of items) {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'token-card';
+                card.disabled = !item.code;
+
+                const info = document.createElement('div');
+                info.className = 'token-info';
+
+                const nameEl = document.createElement('span');
+                nameEl.className = 'token-name';
+                nameEl.textContent = item.name || '未命名令牌';
+                info.appendChild(nameEl);
+
+                if (item.account) {
+                    const accEl = document.createElement('span');
+                    accEl.className = 'token-account';
+                    accEl.textContent = item.account;
+                    info.appendChild(accEl);
+                }
+
+                const codeWrap = document.createElement('div');
+                codeWrap.className = 'token-code-wrap';
+
+                const codeEl = document.createElement('span');
+                codeEl.className = 'token-code';
+                codeEl.textContent = item.code ? formatVaultCode(item.code, item.digits || 6) : '错误';
+
+                const subEl = document.createElement('span');
+                subEl.className = 'token-sub';
+                const defaultSub = item.error
+                    ? item.error
+                    : (item.nextCode ? '下组 ' + formatVaultCode(item.nextCode, item.digits || 6) : '点击复制');
+                subEl.textContent = defaultSub;
+
+                codeWrap.appendChild(codeEl);
+                codeWrap.appendChild(subEl);
+
+                card.appendChild(info);
+                card.appendChild(codeWrap);
+
+                if (item.code) {
+                    card.addEventListener('click', async () => {
+                        try {
+                            await navigator.clipboard.writeText(item.code);
+                            card.classList.add('is-copied');
+                            subEl.textContent = '已复制';
+                            setStatus(`${item.name} 验证码已复制到剪贴板。`, 'success', 2200);
+                            setTimeout(() => {
+                                card.classList.remove('is-copied');
+                                subEl.textContent = defaultSub;
+                            }, 1200);
+                        } catch {
+                            setStatus('剪贴板写入受限，请手动输入验证码。', 'info', 2800);
+                        }
+                    });
+                }
+
+                frag.appendChild(card);
+            }
+            tokenList.replaceChildren(frag);
+        }
+
+        function startVaultTicker() {
+            stopVaultTicker();
+            if (!vaultUnlocked || privatePanel.hidden || document.hidden) return;
+
+            const loop = () => {
+                if (!vaultUnlocked || privatePanel.hidden || document.hidden) {
+                    vaultRafId = null;
+                    return;
+                }
+                const leftMs = vaultCycleEndAt - Date.now();
+                if (leftMs <= 120) {
+                    vaultRafId = null;
+                    void loadVaultCodes(true);
+                    return;
+                }
+
+                const ratio = Math.max(0, Math.min(1, leftMs / vaultCyclePeriodMs));
+                vaultProgressFill.style.width = (ratio * 100).toFixed(2) + '%';
+
+                const leftSec = Math.ceil(leftMs / 1000);
+                if (leftSec !== vaultLastSecond) {
+                    vaultLastSecond = leftSec;
+                    vaultCountdown.textContent = leftSec + 's';
+                    const phase = leftSec <= 5 ? 'urgent' : (leftSec <= 10 ? 'warn' : 'active');
+                    vaultCountdown.dataset.phase = phase;
+                    vaultProgressFill.dataset.phase = phase;
+                }
+
+                vaultRafId = requestAnimationFrame(loop);
+            };
+            vaultRafId = requestAnimationFrame(loop);
+        }
+
+        async function loadVaultCodes(silent = false) {
+            if (vaultLoading) return;
+            vaultLoading = true;
+            try {
+                const res = await fetch('/2fa/api/codes', {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                });
+                if (res.status === 401) {
+                    setVaultLockedState(silent ? '' : '请先输入密码解锁。');
+                    return;
+                }
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    setStatus(data.error || '无法加载云端令牌，请检查 Worker 环境变量配置。', 'error');
+                    return;
+                }
+
+                const items = Array.isArray(data.items) ? data.items : [];
+                vaultUnlocked = true;
+                vaultLockView.hidden = true;
+                vaultListView.hidden = false;
+                renderVaultItems(items);
+
+                const minRemaining = items.length
+                    ? Math.min(...items.map((it) => Number(it.remainingMs) || 30000))
+                    : 30000;
+                const firstPeriod = items.length ? (Number(items[0].period) || 30) * 1000 : 30000;
+                vaultCyclePeriodMs = firstPeriod;
+                vaultCycleEndAt = Date.now() + Math.max(500, minRemaining);
+                vaultLastSecond = null;
+                startVaultTicker();
+            } catch {
+                if (!silent) {
+                    setStatus('无法连接后端接口（请确认已通过 Cloudflare Worker 部署）。', 'error');
+                }
+            } finally {
+                vaultLoading = false;
+            }
+        }
+
+        async function unlockVault() {
+            const pwd = vaultPassword.value;
+            if (!pwd) {
+                setStatus('请输入解锁密码。', 'error', 2400);
+                vaultPassword.focus();
+                return;
+            }
+
+            vaultUnlockBtn.disabled = true;
+            vaultUnlockBtn.textContent = '验证中…';
+            setStatus('');
+
+            try {
+                const res = await fetch('/2fa/api/login', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: pwd }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    setStatus(data.error || '解锁失败，请重试。', 'error');
+                    vaultPassword.select();
+                    return;
+                }
+                vaultPassword.value = '';
+                setStatus('已解锁云端私有令牌。', 'success', 2000);
+                await loadVaultCodes(true);
+            } catch {
+                setStatus('请求失败，请确认站点已部署到 Cloudflare Worker。', 'error');
+            } finally {
+                vaultUnlockBtn.disabled = false;
+                vaultUnlockBtn.textContent = '解锁';
+            }
+        }
+
+        function switchMode(mode) {
+            const isPrivate = mode === 'private';
+            tabManual.setAttribute('aria-selected', String(!isPrivate));
+            tabPrivate.setAttribute('aria-selected', String(isPrivate));
+            manualPanel.hidden = isPrivate;
+            privatePanel.hidden = !isPrivate;
+            setStatus('');
+
+            if (isPrivate) {
+                stopTicker();
+                if (vaultUnlocked) {
+                    void loadVaultCodes(true);
+                } else {
+                    void loadVaultCodes(true).then(() => {
+                        if (!vaultUnlocked && !privatePanel.hidden) {
+                            vaultPassword.focus();
+                        }
+                    });
+                }
+            } else {
+                stopVaultTicker();
+                if (current) {
+                    void refresh();
+                    startTicker();
+                }
+            }
+        }
+
+        tabManual.addEventListener('click', () => switchMode('manual'));
+        tabPrivate.addEventListener('click', () => switchMode('private'));
+        vaultUnlockBtn.addEventListener('click', () => void unlockVault());
+        vaultPassword.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                void unlockVault();
+            }
+        });
+        vaultRefreshBtn.addEventListener('click', () => {
+            void loadVaultCodes(false);
+            setStatus('已刷新验证码。', 'info', 1600);
+        });
+        vaultLogoutBtn.addEventListener('click', async () => {
+            try {
+                await fetch('/2fa/api/logout', { method: 'POST', credentials: 'same-origin' });
+            } catch {
+                // 即使网络异常也立即清理本地状态
+            }
+            setVaultLockedState('已锁定私有令牌。');
         });
 
         const fragment = new URLSearchParams(location.hash.slice(1));
