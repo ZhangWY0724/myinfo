@@ -1,5 +1,5 @@
 const COOKIE_NAME = '__totp_session';
-const SESSION_TTL_SEC = 12 * 60 * 60; // 12 小时
+const SESSION_TTL_SEC = 10 * 60; // 10 分钟
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_MS = 5 * 60 * 1000; // 连续错误 5 次锁定 5 分钟
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
